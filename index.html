@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#123a3b">
+  <title>Engine life explorer · FD001</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="artifacts/demo-data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="page mast-inner">
+      <span class="brand"><span aria-hidden="true" class="mark"><i></i><i></i><i></i></span> Propulsion Lab</span>
+      <nav aria-label="Sections"><a href="#calculator">Calculator</a><a href="#evaluation">Evaluation</a></nav>
+    </div>
+  </header>
+  <main class="page">
+    <div class="intro" id="explorer">
+      <p class="eyebrow">NASA C-MAPSS <span>/</span> FD001</p>
+      <h1>Engine life explorer</h1>
+      <p>Replay model estimates for 100 simulated turbofans, then try the same model with your own sensor scenario.</p>
+    </div>
+    <noscript>Enable JavaScript to calculate predictions in this browser.</noscript>
+    <div class="workbench">
+      <aside class="instrument" aria-label="Engine and cycle controls">
+        <label class="panel-label" for="engine">Test engine</label>
+        <select id="engine"></select>
+        <div class="age-heading"><label class="panel-label" for="cycle-number">Observed cycle</label><span id="available"></span></div>
+        <div class="stepper">
+          <button id="previous" type="button" aria-label="Previous cycle">−</button>
+          <input id="cycle-number" type="number" min="1" inputmode="numeric">
+          <button id="next" type="button" aria-label="Next cycle">+</button>
+        </div>
+        <input id="cycle" type="range" min="1" value="1" aria-label="Select observed cycle">
+        <div class="estimate">
+          <p class="panel-label">Recorded model estimate</p>
+          <output id="predicted" aria-label="Predicted remaining life">—</output><span class="unit">cycles left</span>
+        </div>
+        <div class="other-estimate"><span>Age-only estimate</span><b><output id="baseline">—</output> cycles</b></div>
+      </aside>
+      <section class="history card" aria-labelledby="trace-title">
+        <div class="section-heading"><div>
+          <h2 id="trace-title">Recorded prediction history</h2>
+          <p id="trace-subtitle"></p>
+        </div></div>
+        <div class="plot-label">Estimated cycles left</div>
+        <svg id="chart" role="img" aria-labelledby="plot-title plot-desc" viewBox="0 0 700 218" preserveAspectRatio="none"></svg>
+        <div class="x-label">Observed cycle</div>
+        <div class="legend" aria-label="Plot legend">
+          <span><i class="rule sensor"></i>Age + sensors</span><span><i class="rule age"></i>Age only</span>
+        </div>
+      </section>
+    </div>
+    <section id="calculator" class="calculator card" aria-labelledby="scenario-title">
+      <p class="eyebrow">Live model calculator</p>
+      <div class="section-heading"><h2 id="scenario-title">Try a sensor scenario</h2><button id="reset" type="button">Reset inputs</button></div>
+      <p>Start with all 15 sensors at their training means. Change age or move individual sensors in standard deviations. Your edits carry over when you switch channels.</p>
+      <div class="scenario-controls">
+        <label>Engine age in cycles<input id="scenario-age" type="number" step="1" min="1" value="100"></label>
+        <label>Sensor channel<select id="scenario-sensor"></select></label>
+        <label>Change from mean <output id="scenario-offset"></output><input id="scenario-shift" type="range" step="0.1" min="-3" max="3" value="0"></label>
+        <div class="scenario-result"><span>Estimated cycles left</span><output id="scenario-result" aria-live="polite">—</output></div>
+      </div>
+      <p class="scenario-detail" id="scenario-detail"></p>
+    </section>
+    <section class="evaluation" id="evaluation" aria-labelledby="evaluation-title">
+      <div class="section-heading"><div><p class="eyebrow">Model evaluation</p><h2 id="evaluation-title">How accurate was the estimate?</h2></div></div>
+      <p>Mean absolute error measures the average miss in cycles. A late estimate predicts more remaining life than the engine actually had.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th rowspan="2" scope="col">Scoring point</th><th rowspan="2" scope="col">Engines</th><th colspan="2" scope="colgroup">Mean absolute error</th><th colspan="2" scope="colgroup">Late estimates</th></tr>
+        <tr><th scope="col">Age + sensors</th><th scope="col">Age only</th><th scope="col">Age + sensors</th><th scope="col">Age only</th></tr></thead>
+        <tbody id="score-rows"></tbody>
+      </table></div>
+      <p class="finding">Sensors lowered average error at 100 cycles remaining and at the official endpoints. Age alone had the lower error at 20 cycles remaining.</p>
+    </section>
+    <footer>Educational simulation <span>·</span> One operating condition and one compressor degradation mode. Real aircraft performance is unverified.</footer>
+  </main>
+</body>
+</html>
