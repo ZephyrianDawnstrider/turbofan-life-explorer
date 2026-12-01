@@ -8,6 +8,8 @@ Predict how many operating cycles a simulated turbofan has left. Choose one of 1
 
 At cycle 71 the LSTM estimates **121.7 cycles left**. At the last observation, cycle 156, it estimates **10.2**. The linear model estimates **42.5** and age alone gives **43.0**. Use **Sensor history** to switch among four measured channels. Use **Prediction history** to see how all three estimates evolved. The synthetic-input calculator below the chart runs the linear model.
 
+[![Watch the Turbofan Life Explorer demo](https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/main/assets/portfolio/demos/jet-failure.jpg)](https://zephyriandawnstrider.github.io/turbofan-life-explorer/demos/#jet-failure)
+
 ## How well did it work?
 
 Mean absolute error measures how far a prediction misses in cycles. Each engine counts once at each evaluation point.

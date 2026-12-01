@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Project films · Engineering portfolio</title>
+  <style>
+    :root {
+      --paper: #f0eee6;
+      --muted: #b1b4ac;
+      --line: #3b4039;
+      --accent: #c5e89a;
+      background: #141714;
+      color: var(--paper);
+      font: 100%/1.5 "Instrument Sans", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:hover, summary:hover { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    header, main { max-width: 88rem; margin: auto; padding-inline: clamp(1rem, 4vw, 4rem); }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 1.3rem; }
+    header strong { font-size: 1.05rem; letter-spacing: -.025em; }
+    header a { color: var(--muted); font-size: .9rem; }
+    main { padding-bottom: 3rem; }
+    .layout { border-top: 1px solid var(--line); padding-top: clamp(1.5rem, 3vw, 3rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, .31fr); gap: clamp(1.5rem, 3.5vw, 4rem); }
+    h1 { margin: 0; font: normal clamp(2.2rem, 5vw, 4.7rem)/1.05 "Instrument Serif", Georgia, serif; letter-spacing: -.052em; text-wrap: balance; }
+    .description { max-width: 72ch; margin: .85rem 0 1.55rem; color: var(--muted); }
+    video { display: block; width: 100%; aspect-ratio: 16/9; background: #090c09; border: 1px solid var(--line); }
+    .links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin: 1.05rem 0; font-size: .95rem; }
+    #media-error { color: var(--accent); }
+    details { border-top: 1px solid var(--line); margin-top: 1.35rem; padding: .8rem 0; }
+    summary { cursor: pointer; width: fit-content; font-weight: 600; }
+    ol { max-width: 68ch; color: var(--muted); padding-left: 1.5rem; }
+    li + li { margin-top: .45rem; }
+    nav h2 { font: 600 .78rem/1.3 "Instrument Sans", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .13em; color: var(--muted); margin: .5rem 0 1.3rem; }
+    nav a { display: flex; justify-content: space-between; align-items: center; gap: .7rem; border-top: 1px solid var(--line); padding: .95rem .65rem; text-decoration: none; font-weight: 600; }
+    nav a:last-child { border-bottom: 1px solid var(--line); }
+    nav a[aria-current] { background: #252e23; color: var(--accent); }
+    nav a[aria-current]::after { content: "▶"; font-size: .7rem; }
+    @media (max-width: 52rem) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      nav { grid-row: 1; display: flex; flex-wrap: wrap; gap: .4rem; }
+      nav h2 { width: 100%; margin: 0 0 .4rem; }
+      nav a { border: 1px solid var(--line); padding: .55rem .7rem; font-size: .9rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Project films</strong>
+    <a href="https://github.com/ZephyrianDawnstrider">Engineering portfolio ↗</a>
+  </header>
+  <main>
+    <div class="layout">
+      <section aria-labelledby="title">
+        <h1 id="title" tabindex="-1">Turbofan Life Explorer</h1>
+        <p class="description" id="description"></p>
+        <video id="film" controls playsinline preload="metadata" aria-labelledby="title" aria-describedby="description"></video>
+        <noscript><p><a href="https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/main/assets/portfolio/demos/jet-failure.mp4">Open the Turbofan Life Explorer film</a>.</p></noscript>
+        <p id="media-error" role="status" hidden>Playback failed. Use the MP4 link below to open the file directly.</p>
+        <div class="links" id="links"></div>
+        <details id="walkthrough">
+          <summary>Read the walkthrough</summary>
+          <ol id="steps"></ol>
+        </details>
+      </section>
+      <nav aria-label="Project films">
+        <h2>Choose a film</h2>
+        <a href="#jet-failure">Turbofan Life Explorer</a>
+        <a href="#cargo-fit">Cargo Fit Planner</a>
+        <a href="#engcalc">EngCalc</a>
+        <a href="#pitwall">Pitwall Strategy</a>
+        <a href="#multispectral">Multispectral Specimen Bench</a>
+      </nav>
+    </div>
+  </main>
+  <script>
+    const account = 'https://github.com/ZephyrianDawnstrider';
+    const media = 'https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/main/assets/portfolio/demos/';
+    const projects = {
+      'jet-failure': {
+        description: 'Follow a simulated turbofan through NASA’s FD001 test data and compare three estimates of its remaining life.',
+        links: [['Open explorer', '../'], ['View source', account + '/turbofan-life-explorer']],
+        steps: ['At cycle 71, the LSTM estimates that engine 042 has 121.7 cycles left.', 'At cycle 156, the LSTM estimate falls to 10.2 cycles. Age alone suggests 43. The simulated endpoint label is 10 cycles.', 'Across all 100 test engines, mean absolute error is 14.63 cycles for the LSTM, 25.32 for linear regression and 31.05 for age alone.']
+      },
+      'cargo-fit': {
+        description: 'Pack a synthetic shipment, inspect the container in 3D and play back a simulated loading sequence.',
+        links: [['Open planner', 'https://cargo-fit-planner.onrender.com/'], ['View source', account + '/cargo-fit-planner']],
+        steps: ['Pack four boxes and one heavy crate into a 20-foot container, then rotate the view to inspect the placements.', 'In a separate two-container example, a different packing order fits ten crates instead of nine.', 'Step through the suggested loading order. The path is simulated.']
+      },
+      engcalc: {
+        description: 'An educational local workbench demo compares one and two shear planes on the same bolt shank.',
+        links: [['Open workbench', 'https://engcalc-frontend.onrender.com/'], ['View source', account + '/EngCalc']],
+        steps: ['Set an 8 mm shank, a 10 kN load and a nominal tensile yield strength of 640 MPa.', 'One shear plane gives a modeled capacity of 18.57 kN. With two planes sharing the load equally, it rises to 37.15 kN.', 'Compare the saved scenarios with their inputs and assumptions.']
+      },
+      pitwall: {
+        description: 'Run McLaren’s pit wall in a fictional Las Vegas race. A virtual safety car forces a decision on lap 18.',
+        links: [['Open simulator', 'https://pitwall-strategy.onrender.com/']],
+        steps: ['Enter the Las Vegas lap-18 drill. Both McLaren drivers are on 13-lap medium tyres.', 'The virtual safety car lowers modeled pit loss from 17.5 to 8.5 seconds per car.', 'Pit Norris for hard tyres and leave Piastri on mediums. The race desk records both outcomes.']
+      },
+      multispectral: {
+        description: 'A synthetic tabletop walkthrough compares visible and near-infrared leaf inputs in software. Validation with physical cameras is pending.',
+        links: [],
+        steps: ['Import a generated pair of leaf images and inspect the central patch in each channel.', 'Save the specimen and inspect its measured values.', 'Compare six synthetic fixtures with identical RGB values and deliberately different second-channel values. Accuracy on physical leaves remains unmeasured.']
+      }
+    };
+    const choices = [...document.querySelectorAll('nav a')];
+    const film = document.getElementById('film');
+    const message = document.getElementById('media-error');
+    let selected;
+
+    function showProject() {
+      const requested = location.hash.slice(1);
+      const slug = Object.hasOwn(projects, requested) ? requested : 'jet-failure';
+      if (requested && requested !== slug) history.replaceState(null, '', '#' + slug);
+      if (slug === selected) return;
+      selected = slug;
+      const project = projects[slug];
+      for (const choice of choices) {
+        if (choice.hash === '#' + slug) choice.setAttribute('aria-current', 'page');
+        else choice.removeAttribute('aria-current');
+      }
+      const title = document.querySelector('nav a[aria-current]').textContent;
+      document.title = title + ' · Project films';
+      document.getElementById('title').textContent = title;
+      document.getElementById('description').textContent = project.description;
+      document.getElementById('walkthrough').open = false;
+      document.getElementById('steps').replaceChildren(...project.steps.map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+      const source = media + slug + '.mp4';
+      document.getElementById('links').replaceChildren(...[...project.links, ['Open MP4', source]].map(([label, url]) => {
+        const link = document.createElement('a');
+        link.textContent = label;
+        link.href = url;
+        return link;
+      }));
+      film.pause();
+      message.hidden = true;
+      film.poster = media + slug + '.jpg';
+      film.src = source;
+    }
+    film.addEventListener('error', () => { message.hidden = !film.error; });
+    window.addEventListener('hashchange', () => {
+      showProject();
+      if (document.activeElement.closest('nav')) document.getElementById('title').focus();
+    });
+    showProject();
+  </script>
+</body>
+</html>
