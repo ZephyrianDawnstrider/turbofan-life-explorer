@@ -59,12 +59,13 @@
         <h1 id="title" tabindex="-1">Turbofan Life Explorer</h1>
         <p class="description" id="description"></p>
         <video id="film" controls playsinline preload="metadata" aria-labelledby="title" aria-describedby="description"></video>
-        <noscript><p><a href="https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/main/assets/portfolio/demos/jet-failure.mp4">Open the Turbofan Life Explorer film</a>.</p></noscript>
+        <noscript><p><a href="https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/8e0dcf63ec9ca605900646b27d106938c3d0a68d/assets/portfolio/demos/jet-failure.mp4">Open the Turbofan Life Explorer film</a>.</p></noscript>
         <p id="media-error" role="status" hidden>Playback failed. Use the MP4 link below to open the file directly.</p>
         <div class="links" id="links"></div>
         <details id="walkthrough">
           <summary>Read the walkthrough</summary>
           <ol id="steps"></ol>
+          <p><small>Music from “Happy Beats / Business Moves, Vol. 12” by <a href="https://ende.app/en">Sascha Ende</a>, excerpted and mixed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small></p>
         </details>
       </section>
       <nav aria-label="Project films">
@@ -79,7 +80,7 @@
   </main>
   <script>
     const account = 'https://github.com/ZephyrianDawnstrider';
-    const media = 'https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/main/assets/portfolio/demos/';
+    const media = 'https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/8e0dcf63ec9ca605900646b27d106938c3d0a68d/assets/portfolio/demos/';
     const projects = {
       'jet-failure': {
         description: 'Follow a simulated turbofan through NASA’s FD001 test data and compare three estimates of its remaining life.',
@@ -97,9 +98,9 @@
         steps: ['Set an 8 mm shank, a 10 kN load and a nominal tensile yield strength of 640 MPa.', 'One shear plane gives a modeled capacity of 18.57 kN. With two planes sharing the load equally, it rises to 37.15 kN.', 'Compare the saved scenarios with their inputs and assumptions.']
       },
       pitwall: {
-        description: 'Run McLaren’s pit wall in a fictional Las Vegas race. A virtual safety car forces a decision on lap 18.',
+        description: 'What does a pit stop cost under green, and how does that change under a virtual safety car? Compare both in the Las Vegas simulation.',
         links: [['Open simulator', 'https://pitwall-strategy.onrender.com/']],
-        steps: ['Enter the Las Vegas lap-18 drill. Both McLaren drivers are on 13-lap medium tyres.', 'The virtual safety car lowers modeled pit loss from 17.5 to 8.5 seconds per car.', 'Pit Norris for hard tyres and leave Piastri on mediums. The race desk records both outcomes.']
+        steps: ['Under green, a pit stop costs 17.5 seconds in this simulation.', 'Under a virtual safety car, the same stop costs 8.5 seconds. The modeled difference is 9.0 seconds.', 'There is one pit box. If both cars stop together, the second car incurs a modeled 2.1-second queue delay.']
       },
       multispectral: {
         description: 'A synthetic tabletop walkthrough compares visible and near-infrared leaf inputs in software. Validation with physical cameras is pending.',
