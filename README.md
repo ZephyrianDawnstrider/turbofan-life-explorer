@@ -1,34 +1,38 @@
-# Turbofan life explorer
+# Turbofan Life Explorer
 
-[Open the interactive demo](https://zephyriandawnstrider.github.io/turbofan-life-explorer/)
+Predict how many operating cycles a simulated turbofan has left. Choose one of 100 unseen NASA FD001 test engines, inspect its sensor history and move the cycle control. The browser runs the trained LSTM on the history available at that point. [Open the interactive demo](https://zephyriandawnstrider.github.io/turbofan-life-explorer/)
 
-How many cycles does a simulated turbofan have left? On 100 NASA FD001 test engines, adding sensor measurements to engine age reduced mean absolute error from **31.05 to 25.32 cycles**. At 20 cycles before failure, age alone did better on a separate validation group.
+![The explorer displays a test engine’s sensor history alongside its remaining-life prediction.](docs/engine-life-explorer.png)
 
-![The public explorer shows a recorded prediction history and a live calculator for synthetic sensor inputs.](docs/engine-life-explorer.png)
+## Try engine 042
 
-## Try it
+At cycle 71 the LSTM estimates **121.7 cycles left**. At the last observation, cycle 156, it estimates **10.2**. The linear model estimates **42.5** and age alone gives **43.0**. Use **Sensor history** to switch among four measured channels. Use **Prediction history** to see how all three estimates evolved. The synthetic-input calculator below the chart runs the linear model.
 
-- **Replay a test engine.** Choose engine 042 and move the slider from cycle 71 to 156. Its recorded model estimate drops from 158.6 to 42.5 cycles left. The teal trace replays estimates computed from NASA observations. The dashed trace shows the age-only baseline.
-- **Run the model yourself.** In the live calculator, change the engine age and adjust any of the 15 sensor channels. The browser applies the fitted coefficients to your synthetic inputs immediately. Each channel starts at its training mean, and your changes persist when you switch channels.
-- **Run offline.** Download the project, extract it, and open `index.html` in Chrome or Edge. The static files work together without a server.
+## How well did it work?
 
-## Results
+Mean absolute error measures how far a prediction misses in cycles. Each engine counts once at each evaluation point.
 
-Mean absolute error (MAE) measures the average miss in operating cycles. A late estimate predicts more remaining life than the engine had.
-
-| Scoring point | Engines | Age + sensors MAE | Age-only MAE | Late estimates, sensors / age |
+| Evaluation point | Engines | LSTM | Linear | Age only |
 | --- | ---: | ---: | ---: | ---: |
-| Official final observations | 100 | **25.32** | 31.05 | 73 / 49 |
-| Validation at 100 cycles remaining | 20 | **25.54** | 31.25 | 14 / 10 |
-| Validation at 20 cycles remaining | 20 | 21.05 | **18.60** | 14 / 10 |
+| Validation, 100 cycles before failure | 20 | **12.07** | 25.54 | 31.25 |
+| Validation, 20 cycles before failure | 20 | **6.18** | 21.05 | 18.60 |
+| Official test, last observation | 100 | **14.63** | 25.32 | 31.05 |
 
-The study uses one deterministic whole-engine split. Eighty training engines supply the scaling, linear regression coefficients and median lifetime of 199 cycles for the age baseline. Twenty other engines supply both validation horizons. The same fit scores the separate official test fleet against NASA’s uncapped endpoint labels. Each engine counts once per scoring point. FD001 simulates one operating condition and one compressor degradation mode. [Fitted parameters](artifacts/model.json) · [Evaluation and split](artifacts/evaluation.json)
+The 100 training engines were split by engine ID. Eighty supplied every fitted parameter. Twenty supplied the two validation horizons. We selected the model with the lowest average of those two errors before scoring the frozen models on NASA’s separate test fleet. The earlier linear-model release had already reported baseline scores on that official fleet. The LSTM’s official root mean squared error was **19.23 cycles**. It overestimated remaining life on **46 of 100** official engines and on **11 of 20** validation engines at the near-failure cutoff. [Full results and split](artifacts/evaluation.json)
 
-## Reproduce
+## What the models see
 
-The public bundle contains model parameters, aggregate evaluation results and model-generated histories. Obtain the original measurements and endpoint labels from A. Saxena and K. Goebel’s 2008 *Turbofan Engine Degradation Simulation Data Set*, item 6 in the NASA Ames repository. Extract the nested `CMAPSSData.zip` and place it beside the project folder. [NASA Prognostics Data Repository](https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/)
+- **LSTM.** At each cycle, it sees engine age and four sensor channels (2, 4, 7 and 11). Each channel is standardized using the 80 fitting engines, averaged over up to ten past and current cycles, then rounded to one decimal place. The network processes the latest 20 of these observations. For a shorter history, it repeats the engine’s first observation on the left.
+- **Linear.** Ordinary least squares uses age and all 15 sensor channels that vary in the fitting set at the current cycle.
+- **Age only.** The estimated life is the median fitting-engine lifetime (199 cycles) minus the observed age, floored at zero.
 
-From the project root, with a Python 3.12 virtual environment active, run the following commands.
+The LSTM uses 16 hidden units and 4,193 training windows. Training targets were capped at 130 cycles, which can compress early-life estimates. All three models were scored against uncapped truth. The comparison measures the full training recipe, including preprocessing and target choice. FD001 covers a single simulated sea-level condition and one high-pressure compressor degradation mode. Results do not establish accuracy on physical aircraft. [LSTM implementation](lstm.py) · [Fitted model](artifacts/model.json) · [NASA dataset description](https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data)
+
+## Run and reproduce
+
+For an offline demo, extract the project and open `index.html` in Chrome or Edge. Its adjacent files contain everything the browser needs. The public bundle contains rounded sensor summaries and model outputs. The recurrent prediction runs in your browser. The historical linear estimates were computed from the original readings before export.
+
+To reproduce the fit, obtain NASA’s original `CMAPSSData.zip`. The trainer verifies the three input hashes, uses seed 20261201 and writes the rebuilt artifacts to the directory you specify. The commands below use Python 3.12 and NumPy 2.3.5. [NASA download](https://data.nasa.gov/docs/legacy/CMAPSSData.zip) · [Training code](train.py)
 
 ```sh
 python -m pip install numpy==2.3.5
@@ -36,4 +40,4 @@ python train.py ../CMAPSSData.zip --output reproduced
 python tests/verify.py ../CMAPSSData.zip --artifacts reproduced
 ```
 
-The verifier checks all 13,096 recorded estimates, 140 scored cutoffs and aggregate metrics against the original local inputs. [Training code](train.py) · [Verification code](tests/verify.py)
+The verifier reconstructs all 13,096 cycle histories and predictions and the 140 validation and test cutoffs from the NASA archive. For the browser acceptance check, run `node tests/verify-browser.cjs` in an environment with Playwright and Chromium available. Set `CHROME_EXECUTABLE` to use an installed Chrome. [Browser test](tests/verify-browser.cjs)
