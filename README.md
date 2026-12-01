@@ -10,6 +10,12 @@ At cycle 71 the LSTM estimates **121.7 cycles left**. At the last observation, c
 
 [![Watch the Turbofan Life Explorer demo](https://raw.githubusercontent.com/ZephyrianDawnstrider/ZephyrianDawnstrider/main/assets/portfolio/demos/jet-failure.jpg)](https://zephyriandawnstrider.github.io/turbofan-life-explorer/demos/#jet-failure)
 
+### Replay the first warning
+
+Engine 042 first warns at cycle **150** after three consecutive LSTM estimates at or below 30 cycles. The latest estimate is **22.7 cycles left**, placing the simulated endpoint around cycle **173**. NASA’s retrospective reference puts that endpoint at cycle **166**. The warning uses only the readings available at the selected cycle. Open **Warning history through this cycle** and choose **Inspect first trigger** to see the four sensor trends and the on-screen maintenance-control and pilot briefs. [Open the warning](https://zephyriandawnstrider.github.io/turbofan-life-explorer/#warning) · [Read the warning evaluation](docs/2026-12-01-warning-evaluation.md)
+
+NASA specifies high-pressure compressor degradation for every FD001 engine. The records contain no individual part inspection, damage assessment, repair or post-repair outcome. Evaluating an actual preventive action would require those records and a comparison that measures how the intervention changes outcomes.
+
 ## How well did it work?
 
 Mean absolute error measures how far a prediction misses in cycles. Each engine counts once at each evaluation point.

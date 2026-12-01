@@ -38,6 +38,7 @@
         <div class="estimate"><div class="control-label">Estimated remaining life</div>
           <div class="value-line"><output id="predicted" aria-label="Predicted remaining life">—</output><span>cycles left</span></div>
           <p id="estimate-method"></p>
+          <a id="warning-jump" href="#warning" hidden>Early warning active · View brief</a>
         </div>
         <div class="line baseline"><span>Age-only baseline</span><span><output id="baseline">—</output> cycles</span></div>
       </section>
@@ -61,13 +62,38 @@
           <svg id="chart" role="img" aria-labelledby="chart-title chart-desc"></svg>
           <div class="x-label">Observed cycle</div>
           <div class="legend" aria-label="Prediction history legend"><span><i class="swatch lstm"></i>LSTM</span><span><i class="swatch sensor"></i>Linear</span><span><i class="swatch age"></i>Age only</span><span id="ref-legend" hidden><i class="swatch reference"></i>Reference</span></div>
-          <p class="chart-note">Each line shows the saved predictions a model made as the engine accumulated cycles.</p><p id="reference" class="ref-note" hidden></p>
+          <p class="chart-note">The LSTM line is calculated from the observed sensor history. The other lines show the linear and age-only estimates at each cycle.</p><p id="reference" class="ref-note" hidden></p>
         </div>
       </section>
     </div>
     <details id="readings-panel" class="raw-inputs" hidden>
       <summary>Model inputs at this cycle</summary><p>Observed age and the 15 sensor readings available to the linear model.</p><dl id="channels"></dl>
     </details>
+    <section id="warning" class="card warning" tabindex="-1" aria-labelledby="warning-title">
+      <div class="section-heading"><div><p class="eyebrow">Educational simulation</p><h2 id="warning-title">Remaining-life warning</h2></div>
+        <strong id="warning-state" class="warning-state" role="status"></strong></div>
+      <p id="warning-current" class="warning-current"></p>
+      <p id="warning-reason"></p>
+      <p class="chart-note">The rule uses the unrounded LSTM estimate, whichever model you display above. Three consecutive estimates of 30 cycles or less trigger a warning. One estimate above 30 clears it. A new warning requires three qualifying estimates again.</p>
+      <details class="warning-log"><summary>Warning history through this cycle</summary>
+        <p id="warning-empty">No warning has triggered in the observed history.</p><ol id="warning-episodes"></ol>
+        <button type="button" id="inspect-trigger" class="reset" hidden>Inspect first trigger</button></details>
+      <div id="warning-briefs" hidden>
+        <h3>Observed sensor evidence</h3><p id="warning-evidence-period"></p><dl id="warning-evidence"></dl>
+        <p class="warning-scenario">NASA specifies <strong>high-pressure compressor degradation</strong> as the fault for every FD001 engine. Continued degradation can bring the simulated engine to its failure threshold. The readings and model estimate leave the damaged subpart, damage severity and any flight consequence unknown. <a href="https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data">NASA dataset description</a></p>
+        <div class="warning-roles">
+          <section aria-labelledby="maintenance-title"><h3 id="maintenance-title">Maintenance control</h3>
+            <p>Review the trigger cycle, remaining-life trend and sensor readings in the explorer. Route a real concern and its supporting observations to qualified maintenance personnel for assessment.</p></section>
+          <section aria-labelledby="pilot-title"><h3 id="pilot-title">Pilot-facing brief</h3>
+            <p id="pilot-brief"></p><p>Real flight crews follow approved aircraft-specific procedures.</p></section>
+        </div>
+      </div>
+      <p class="chart-note">Briefs appear on this screen only. Triggering or clearing the rule does not establish the engine’s physical condition.</p>
+      <details id="warning-validation" class="method"><summary>How early did the rule warn?</summary><div>
+        <p>In a retrospective check of 20 complete held-out simulator histories, all 20 engines triggered before their simulated failure. The first warning came a median of 29 cycles before failure, with a range of 13–47. Ten first warnings fell in the intended 1–30-cycle window and ten came earlier. Four engines cleared and triggered again.</p>
+        <p>These 20 histories each end in simulated failure. They cannot establish how often healthy engines would trigger. The 30-cycle setting is an educational choice with no certification for aircraft use. <a href="docs/2026-12-01-warning-evaluation.md">Read the warning evaluation</a></p>
+      </div></details>
+    </section>
     <section class="evaluation" id="evaluation" aria-labelledby="evaluation-title">
       <div class="section-heading"><div><p class="eyebrow">Held-out engines</p><h2 id="evaluation-title">Model evaluation</h2></div>
         <div class="metric-control"><label for="metric">Compare by</label><select id="metric"><option value="mae">Mean absolute error</option><option value="rmse">Root mean squared error</option><option value="late">Late estimates</option></select></div></div>

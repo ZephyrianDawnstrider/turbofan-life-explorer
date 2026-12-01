@@ -4,6 +4,99 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 
+async function verifyWarning(context, address) {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "FD001", {configurable: true, set(data) {
+      for (const record of Object.values(data.engines)) record.predictions.lstm.fill(999);
+      Object.defineProperty(window, "FD001", {value: data});
+    }});
+    // Engine 042 retains real inference. Engine 001 supplies boundary cases for the state machine.
+    Object.defineProperty(window, "FD001Inference", {configurable: true, set(api) {
+      const inputs = [30.00004, 30, 30, 30, 30.00004, 30, 29, 30, 31, 28];
+      const predict = (model, engine, cycle, method = model.selected) =>
+        engine === FD001.engines["1"] && method === "lstm" && cycle <= inputs.length
+          ? inputs[cycle - 1] : api.predict(model, engine, cycle, method);
+      Object.defineProperty(window, "FD001Inference", {value: {predict}});
+    }});
+  });
+  await page.goto(address, {waitUntil: "load"});
+  const engine = page.locator("#engine"), cycle = page.locator("#cycle-number");
+  const setCycle = async n => { await cycle.fill(String(n)); await cycle.press("Tab"); };
+  const state = page.locator("#warning-state"), rows = page.locator("#warning-episodes li");
+  await engine.selectOption("42");
+  assert.match(await page.locator("#warning-current").textContent(), /156.*10\.2.*around cycle 166/);
+  await setCycle(149);
+  assert.equal(await state.textContent(), "Awaiting confirmation");
+  assert.ok(await page.locator("#warning-jump").isHidden());
+  assert.match(await page.locator("#warning-reason").textContent(), /2 of 3/);
+  assert.equal(await rows.count(), 0);
+  await setCycle(150);
+  assert.equal(await page.evaluate(() => FD001.engines["42"].predictions.lstm[149]), 999);
+  assert.equal(await state.textContent(), "Warning active");
+  await page.locator("#warning-jump").click();
+  assert.equal(new URL(page.url()).hash, "#warning");
+  assert.match(await page.locator("#warning-current").textContent(), /042.*150.*22\.7 cycles.*around cycle 173/);
+  assert.match(await rows.first().textContent(), /150.*active/);
+  assert.equal(await page.locator("#warning-evidence dt").count(), 4);
+  const pairs = await page.evaluate(() => Object.values(FD001.engines[42].history)
+    .map(values => `${values[140].toFixed(1)} → ${values[149].toFixed(1)} SD`));
+  assert.deepEqual(await page.locator("#warning-evidence dd").allTextContents(), pairs);
+  assert.ok(await page.locator("#maintenance-title").isVisible());
+  assert.match(await page.locator("#pilot-brief").textContent(), /042.*150.*22.7/);
+  const alert = page.locator("#warning");
+  const original = await alert.textContent();
+  for (const method of ["age", "sensor", "lstm"]) {
+    await page.locator("#model").selectOption(method);
+    assert.equal(await alert.textContent(), original);
+  }
+  await page.evaluate(() => {
+    const r = FD001.engines[42];
+    r.endpointTruth = 999;
+    r.predictions.lstm.fill(999, 150);
+    for (const series of Object.values(r.history)) series.fill(-999, 150);
+  });
+  await setCycle(149);
+  await setCycle(150);
+  assert.equal(await alert.textContent(), original);
+  await setCycle(152);
+  await page.locator(".warning-log summary").click();
+  await page.locator("#inspect-trigger").click();
+  assert.equal(await cycle.inputValue(), "150");
+  assert.ok(await page.locator("#prediction-panel").isVisible());
+
+  await engine.selectOption("1");
+  await setCycle(3);
+  assert.equal(await state.textContent(), "Awaiting confirmation");
+  assert.equal(await rows.count(), 0);
+  await setCycle(4);
+  assert.equal(await state.textContent(), "Warning active");
+  await setCycle(5);
+  assert.equal(await state.textContent(), "Warning cleared");
+  assert.ok(await page.locator("#warning-jump").isHidden());
+  assert.match(await rows.first().textContent(), /4.*cleared at cycle 5/);
+  assert.ok(await page.locator("#warning-briefs").isHidden());
+  await setCycle(7);
+  assert.equal(await state.textContent(), "Awaiting confirmation");
+  await setCycle(8);
+  assert.equal(await state.textContent(), "Warning active");
+  assert.equal(await rows.count(), 2);
+  assert.equal(await page.locator("#inspect-trigger").getAttribute("value"), "4");
+  assert.match(await rows.last().textContent(), /8.*active/);
+  await setCycle(1);
+  assert.equal(await state.textContent(), "No warning");
+  assert.equal(await rows.count(), 0);
+  assert.equal(await page.locator("#inspect-trigger").getAttribute("value"), "");
+  await engine.selectOption("42");
+  await setCycle(1);
+  assert.ok(await page.locator("#warning-briefs").isHidden());
+  assert.equal(await page.locator("#warning-evidence dd").count(), 0);
+  assert.match(await page.locator("#warning-current").textContent(), /Engine 042/);
+  await page.locator("#warning-validation summary").click();
+  assert.match(await page.locator("#warning-validation").innerText(), /median of 29/);
+  await page.close();
+}
+
 async function verify() {
   const address = process.env.FD001_URL || pathToFileURL(path.join(__dirname, "..", "index.html")).href;
   const offline = address.startsWith("file:");
@@ -35,6 +128,7 @@ async function verify() {
     if (process.env.FD001_PUBLIC === "1") assert.equal(state.hasRaw, false);
     assert.equal(state.selected, "lstm");
     assert.equal(await model.inputValue(), state.selected);
+    await verifyWarning(context, address);
     const checkEstimate = async expected => {
       const value = await estimated.getAttribute("data-cycles");
       assert.ok(value !== null && Math.abs(Number(value) - expected) < 1e-8, [value, expected]);
@@ -113,7 +207,7 @@ async function verify() {
     if (offline) assert.deepEqual(transfers, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(badResponses, []);
-    console.log("PASS: signed-out browser, 100 engine endpoints, early/padded windows, independent live inference, cutoff-only sensors, three predictors, metric and cycle controls, calculator, responsive layout.");
+    console.log("PASS: 100 endpoints, live inference, controls, responsive layout, causal warning states, engine isolation, observed evidence and role briefs.");
   } finally {
     await browser.close();
   }

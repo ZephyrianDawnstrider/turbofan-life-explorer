@@ -9,6 +9,16 @@
   const engineSelect = el("engine"), modelSelect = el("model"), signalSelect = el("signal");
   const number = el("cycle-number"), slider = el("cycle"), truthToggle = el("truth-toggle");
   let currentCycle = 1;
+  const calculatedHistory = new WeakMap();
+
+  function lstmThrough(record, cycle) {
+    if (!calculatedHistory.has(record)) calculatedHistory.set(record, []);
+    const estimates = calculatedHistory.get(record);
+    while (estimates.length < cycle) {
+      estimates.push(window.FD001Inference.predict(model, record, estimates.length + 1, "lstm"));
+    }
+    return estimates.slice(0, cycle);
+  }
 
   function engine() { return engines[engineSelect.value]; }
   function sensorName(key) { return "Sensor " + Number(key.slice(1)); }
@@ -77,7 +87,7 @@
     const lines = [
       {id: "age-trace", values: record.predictions.age.slice(0, currentCycle), color: colors.age, dash: "2 4"},
       {id: "sensor-trace", values: record.predictions.sensor.slice(0, currentCycle), color: colors.sensor, dash: "6 4"},
-      {id: "lstm-trace", values: record.predictions.lstm.slice(0, currentCycle), color: colors.lstm, width: 2.4},
+      {id: "lstm-trace", values: lstmThrough(record, currentCycle), color: colors.lstm, width: 2.4},
     ];
     const hasTruth = Number.isFinite(record.endpointTruth), showTruth = hasTruth && truthToggle.checked;
     el("ref-control").hidden = !hasTruth;
@@ -104,6 +114,59 @@
     });
     el("channels").replaceChildren(...values);
   }
+  function displayWarning(record, predictions) {
+    const episodes = [];
+    let run = 0;
+    for (let i = 0; i < currentCycle; i++) {
+      if (predictions[i] <= 30) {
+        run++;
+        if (run === 3) episodes.push({start: i + 1, clear: null});
+      } else {
+        if (run >= 3) episodes.at(-1).clear = i + 1;
+        run = 0;
+      }
+    }
+    const active = run >= 3;
+    const state = el("warning-state");
+    state.textContent = active ? "Warning active" : run ? "Awaiting confirmation" : episodes.length ? "Warning cleared" : "No warning";
+    state.dataset.active = String(active);
+    el("warning-jump").hidden = !active;
+    const engineId = engineSelect.value.padStart(3, "0");
+    const estimate = predictions[currentCycle - 1].toFixed(1);
+    const projectedEndpoint = Math.round(currentCycle + predictions[currentCycle - 1]);
+    el("warning-current").textContent = `Engine ${engineId} · Cycle ${currentCycle} · LSTM estimate ${estimate} cycles remaining. Projected simulated endpoint around cycle ${projectedEndpoint}.`;
+    const recent = predictions.slice(Math.max(0, currentCycle - 3), currentCycle).map(value => value.toFixed(1));
+    const reason = active ? `Active since cycle ${episodes.at(-1).start}.`
+      : run ? `${run} of 3 consecutive qualifying estimates.`
+      : episodes.length ? `Most recent warning cleared at cycle ${episodes.at(-1).clear}.` : "The trigger has not been reached.";
+    el("warning-reason").textContent = `${reason} Recent estimates in order were ${recent.join(" → ")} cycles.`;
+    el("warning-empty").hidden = episodes.length > 0;
+    el("warning-episodes").replaceChildren(...episodes.map(({start, clear}) => {
+      const item = document.createElement("li");
+      item.textContent = clear === null ? `Triggered at cycle ${start} and remains active.` : `Triggered at cycle ${start} and cleared at cycle ${clear}.`;
+      return item;
+    }));
+    const inspect = el("inspect-trigger");
+    inspect.hidden = episodes.length === 0;
+    inspect.value = episodes.length ? episodes[0].start : "";
+    inspect.textContent = episodes.length ? `Inspect first trigger · cycle ${inspect.value}` : "Inspect first trigger";
+    el("warning-briefs").hidden = !active;
+    // Clear the previous selection's evidence when the cursor moves before its warning.
+    el("warning-evidence").replaceChildren();
+    el("warning-evidence-period").textContent = "";
+    el("pilot-brief").textContent = "";
+    if (!active) return;
+    const from = Math.max(1, currentCycle - 9);
+    el("warning-evidence-period").textContent = `Cycles ${from} to ${currentCycle}. Each pair shows the observed channel’s trailing mean at those two cycles, in standard deviations from its training mean.`;
+    for (const [channel, values] of Object.entries(record.history)) {
+      const group = document.createElement("div"), label = document.createElement("dt"), pair = document.createElement("dd");
+      label.textContent = sensorName(channel);
+      pair.textContent = `${values[from - 1].toFixed(1)} → ${values[currentCycle - 1].toFixed(1)} SD`;
+      group.append(label, pair);
+      el("warning-evidence").append(group);
+    }
+    el("pilot-brief").textContent = `Engine ${engineId} has an active simulator warning at cycle ${currentCycle}. The model projects about ${estimate} cycles remaining, placing the simulated endpoint around cycle ${projectedEndpoint}. Actual damage and flight effects are unknown.`;
+  }
   function display(cycle) {
     const record = engine(), last = record.predictions.age.length;
     currentCycle = Math.max(1, Math.min(last, Math.round(cycle)));
@@ -114,7 +177,8 @@
     el("next").disabled = currentCycle === last;
     const method = modelSelect.value;
     const recorded = method === "sensor" && !record.readings;
-    const estimate = window.FD001Inference.predict(model, record, currentCycle, method);
+    const recurrent = lstmThrough(record, currentCycle);
+    const estimate = method === "lstm" ? recurrent.at(-1) : window.FD001Inference.predict(model, record, currentCycle, method);
     el("predicted").value = estimate.toFixed(1);
     el("predicted").dataset.cycles = estimate;
     el("predicted").dataset.mode = recorded ? "replay" : "inference";
@@ -126,6 +190,7 @@
     };
     el("estimate-method").textContent = descriptions[method];
     displayInputs(record);
+    displayWarning(record, recurrent);
     drawHistories();
   }
   function scoreTable() {
@@ -204,6 +269,11 @@
   el("next").addEventListener("click", () => display(currentCycle + 1));
   signalSelect.addEventListener("change", drawHistories);
   truthToggle.addEventListener("change", drawHistories);
+  el("inspect-trigger").addEventListener("click", () => {
+    display(Number(el("inspect-trigger").value));
+    showTab("prediction");
+    el("prediction-tab").focus();
+  });
   el("metric").addEventListener("change", scoreTable);
   for (const id of ["signal", "prediction"]) {
     const tab = el(id + "-tab");
